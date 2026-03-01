@@ -1,0 +1,33 @@
+pipeline {
+    agent any
+
+    environment {
+        DOCKERHUB = "yourdockerhubusername"
+        IMAGE_TAG = "${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Build Backend Image') {
+            steps {
+                sh 'docker build -t $DOCKERHUB/ecommerce-backend:$IMAGE_TAG ./server'
+            }
+        }
+
+        stage('Build Frontend Image') {
+            steps {
+                sh 'docker build -t $DOCKERHUB/ecommerce-frontend:$IMAGE_TAG ./client'
+            }
+        }
+
+        stage('Push Images') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
+                    sh 'echo $PASS | docker login -u $USER --password-stdin'
+                    sh 'docker push $DOCKERHUB/ecommerce-backend:$IMAGE_TAG'
+                    sh 'docker push $DOCKERHUB/ecommerce-frontend:$IMAGE_TAG'
+                }
+            }
+        }
+    }
+}
